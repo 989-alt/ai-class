@@ -1,0 +1,2474 @@
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css" />
+
+<style>
+  :root {
+    --canvas: #ffffff;
+    --canvas-warm: #f6f5f4;
+    --ink: rgba(0,0,0,0.95);
+    --ink-soft: rgba(0,0,0,0.75);
+    --gray-500: #615d59;
+    --gray-300: #a39e98;
+    --gray-200: #d6d3d0;
+    --gray-100: #ebe9e6;
+    --blue: #0075de;
+    --blue-active: #005bab;
+    --blue-bg: #f2f9ff;
+    --blue-text: #097fe8;
+    --orange: #dd5b00;
+    --green: #1aae39;
+    --teal: #2a9d99;
+    --pink: #ff64c8;
+    --whisper: rgba(0,0,0,0.1);
+    --whisper-soft: rgba(0,0,0,0.06);
+    --shadow-card: rgba(0,0,0,0.04) 0px 4px 18px, rgba(0,0,0,0.027) 0px 2px 8px, rgba(0,0,0,0.02) 0px 1px 3px, rgba(0,0,0,0.01) 0px 0.2px 1px;
+    --shadow-deep: rgba(0,0,0,0.01) 0px 1px 3px, rgba(0,0,0,0.02) 0px 3px 7px, rgba(0,0,0,0.02) 0px 7px 15px, rgba(0,0,0,0.04) 0px 14px 28px, rgba(0,0,0,0.05) 0px 23px 52px;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    word-break: keep-all;
+    line-break: strict;
+    overflow-wrap: break-word;
+  }
+  html, body {
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    background: #2a2826;
+    color: var(--ink);
+    overflow: hidden;
+    height: 100%;
+    width: 100%;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'ss03', 'ss04';
+  }
+  /* 한국어 줄바꿈 — 헤딩은 균형 분배, 본문은 미망인/고아 처리 */
+  .display, .display-md, .h1, .h2,
+  .mission-title, .cover-title, .cover-sub,
+  .observation-q, .reveal-concept, .reveal-eyebrow,
+  .statement, .action-prompt,
+  .compare-title, .three-card .name,
+  .concept-cell .ko, .pipe-step .t,
+  .flow-step-title, .role-name, .proc-step .ph,
+  .rule-text, .mission-sub {
+    text-wrap: balance;
+  }
+  .body, .body-lg, .caption,
+  .role-desc, .three-card .desc,
+  .compare-desc, .concept-cell .def, .proc-step .pd {
+    text-wrap: pretty;
+  }
+  /* 코드 블록은 줄바꿈 규칙 예외 — pre 그대로 유지 */
+  .code-box pre, .code-box {
+    word-break: normal;
+    line-break: auto;
+  }
+
+  /* === Deck Container === */
+  .deck {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stage {
+    position: relative;
+    width: min(100vw, 177.78vh);
+    aspect-ratio: 16 / 9;
+    background: var(--canvas);
+    overflow: hidden;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.5);
+  }
+
+  /* === Slide Base === */
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 4.5% 6%;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 360ms var(--ease), transform 360ms var(--ease);
+    transform: translateY(8px);
+  }
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+  .slide.warm { background: var(--canvas-warm); }
+  .slide.dark { background: #1a1a18; color: #fafaf8; }
+
+  /* === Typography === */
+  .display {
+    font-size: clamp(48px, 6.8vw, 96px);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    color: var(--ink);
+  }
+  .display-md {
+    font-size: clamp(36px, 4.6vw, 64px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .h1 {
+    font-size: clamp(28px, 3.5vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.15;
+  }
+  .h2 {
+    font-size: clamp(22px, 2.6vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    line-height: 1.22;
+  }
+  .body-lg {
+    font-size: clamp(16px, 1.5vw, 22px);
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--gray-500);
+    letter-spacing: -0.01em;
+  }
+  .body {
+    font-size: clamp(14px, 1.2vw, 18px);
+    font-weight: 400;
+    line-height: 1.55;
+    color: var(--gray-500);
+  }
+  .caption {
+    font-size: clamp(12px, 0.95vw, 15px);
+    font-weight: 500;
+    color: var(--gray-500);
+    letter-spacing: 0;
+  }
+
+  /* === Pill Badges === */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    font-size: clamp(11px, 0.85vw, 13px);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    background: var(--blue-bg);
+    color: var(--blue-text);
+    white-space: nowrap;
+  }
+  .pill.gray {
+    background: rgba(0,0,0,0.05);
+    color: var(--gray-500);
+  }
+  .pill.dark {
+    background: var(--ink);
+    color: #fafaf8;
+  }
+  .pill.orange {
+    background: #fff1e8;
+    color: var(--orange);
+  }
+  .pill.green {
+    background: #e8f9eb;
+    color: #137d2a;
+  }
+  .pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.8;
+  }
+
+  /* === Card === */
+  .card {
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 12px;
+    padding: clamp(16px, 1.8vw, 28px);
+    box-shadow: var(--shadow-card);
+  }
+  .card.flat {
+    box-shadow: none;
+  }
+  .card.warm {
+    background: var(--canvas-warm);
+  }
+
+  /* === Common Layouts === */
+  .slide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 3vh;
+  }
+  .slide-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .session-tag {
+    font-size: clamp(11px, 0.85vw, 13px);
+    font-weight: 600;
+    color: var(--gray-500);
+    letter-spacing: 0.02em;
+  }
+  .session-tag::before {
+    content: '';
+    display: inline-block;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--gray-300);
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .center-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: clamp(16px, 2.2vw, 32px);
+  }
+  .left-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(12px, 1.8vw, 24px);
+  }
+
+  /* === Cover === */
+  .cover-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4vh;
+  }
+  .cover-num {
+    font-size: clamp(12px, 1vw, 14px);
+    font-weight: 600;
+    color: var(--blue);
+    letter-spacing: 0.04em;
+  }
+  .cover-title {
+    font-size: clamp(40px, 5.8vw, 84px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.03;
+  }
+  .cover-sub {
+    font-size: clamp(18px, 1.9vw, 26px);
+    font-weight: 500;
+    color: var(--gray-500);
+    margin-top: 1vh;
+    letter-spacing: -0.01em;
+  }
+  .cover-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    font-size: clamp(11px, 0.9vw, 14px);
+    color: var(--gray-500);
+  }
+  .cover-rule {
+    height: 1px;
+    background: var(--whisper);
+    margin: 2.5vh 0;
+  }
+
+  /* === Flow Steps === */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(12px, 1.5vw, 24px);
+    margin-top: 2vh;
+  }
+  .flow-step {
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 12px;
+    padding: clamp(16px, 2vw, 28px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .flow-step-num {
+    font-size: clamp(11px, 0.85vw, 13px);
+    font-weight: 600;
+    color: var(--blue);
+    letter-spacing: 0.04em;
+  }
+  .flow-step-title {
+    font-size: clamp(20px, 2.2vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .flow-step-arrow {
+    position: absolute;
+    color: var(--gray-300);
+    font-size: 20px;
+  }
+
+  /* === Rules List === */
+  .rules-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 80%;
+  }
+  .rule-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: clamp(14px, 1.5vw, 22px) clamp(16px, 1.8vw, 28px);
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 12px;
+  }
+  .rule-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(28px, 2.6vw, 36px);
+    height: clamp(28px, 2.6vw, 36px);
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    font-size: clamp(13px, 1.1vw, 16px);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .rule-text {
+    font-size: clamp(16px, 1.6vw, 22px);
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    padding-top: 2px;
+  }
+
+  /* === Big Statement === */
+  .statement {
+    font-size: clamp(40px, 5.4vw, 80px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+    text-align: center;
+    color: var(--ink);
+    max-width: 88%;
+  }
+  .statement .accent {
+    color: var(--blue);
+    position: relative;
+  }
+  .statement .accent::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 4%;
+    height: 0.18em;
+    background: var(--blue);
+    opacity: 0.2;
+    border-radius: 2px;
+  }
+  .quote-mark {
+    font-size: clamp(48px, 6vw, 84px);
+    color: var(--gray-300);
+    line-height: 0.5;
+    font-weight: 300;
+  }
+
+  /* === Mission Card === */
+  .mission-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3vh;
+    max-width: 90%;
+  }
+  .mission-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1vh;
+  }
+  .timer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: clamp(12px, 1vw, 15px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-pill svg { width: 12px; height: 12px; }
+  .mission-title {
+    font-size: clamp(44px, 5.6vw, 78px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+  }
+  .mission-sub {
+    font-size: clamp(20px, 2vw, 28px);
+    color: var(--gray-500);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+  }
+
+  /* === Three Up === */
+  .three-up {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(16px, 2vw, 32px);
+    margin-top: 2vh;
+  }
+  .three-card {
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 16px;
+    padding: clamp(20px, 2.5vw, 36px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: var(--shadow-card);
+  }
+  .three-card .icon {
+    width: 36px; height: 36px;
+    color: var(--blue);
+  }
+  .three-card .label {
+    font-size: clamp(11px, 0.9vw, 13px);
+    color: var(--gray-500);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .three-card .name {
+    font-size: clamp(24px, 2.6vw, 38px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .three-card .desc {
+    font-size: clamp(14px, 1.2vw, 18px);
+    color: var(--gray-500);
+    line-height: 1.5;
+  }
+
+  /* === Reveal / Naming === */
+  .reveal-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(20px, 3vw, 40px);
+    text-align: center;
+  }
+  .reveal-eyebrow {
+    font-size: clamp(13px, 1.1vw, 17px);
+    color: var(--gray-500);
+    font-weight: 500;
+  }
+  .reveal-concept {
+    font-size: clamp(80px, 11vw, 160px);
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+    background: linear-gradient(180deg, #000 0%, rgba(0,117,222,1) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+  }
+  .reveal-concept-en {
+    font-size: clamp(16px, 1.4vw, 22px);
+    color: var(--gray-300);
+    font-weight: 500;
+    font-style: italic;
+    letter-spacing: -0.01em;
+  }
+  .reveal-line {
+    width: clamp(80px, 8vw, 140px);
+    height: 4px;
+    background: var(--blue);
+    border-radius: 2px;
+    animation: lineGrow 600ms var(--ease-out) 200ms backwards;
+  }
+  @keyframes lineGrow {
+    from { width: 0; }
+  }
+
+  /* === Action / Writing === */
+  .action-prompt {
+    font-size: clamp(28px, 3.4vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin-bottom: 2vh;
+  }
+  .action-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 3vh;
+    max-width: 80%;
+  }
+  .action-line {
+    height: 1px;
+    background: var(--whisper);
+  }
+
+  /* === Code === */
+  .code-box {
+    background: #1a1a18;
+    border-radius: 12px;
+    padding: clamp(20px, 2.6vw, 36px) clamp(24px, 3vw, 44px);
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: clamp(20px, 2.4vw, 34px);
+    color: #fafaf8;
+    line-height: 1.6;
+    letter-spacing: -0.01em;
+    max-width: 78%;
+    box-shadow: var(--shadow-deep);
+  }
+  .code-box .kw { color: #ff64c8; }
+  .code-box .str { color: #1aae39; }
+  .code-box .num { color: #0075de; }
+  .code-box .cmt { color: #615d59; font-style: italic; }
+  .code-box .typing-cursor {
+    display: inline-block;
+    width: 0.55em;
+    height: 1em;
+    background: #fafaf8;
+    vertical-align: -0.12em;
+    animation: blink 1s steps(1) infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  /* === Chrome === */
+  .chrome {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    border-radius: 9999px;
+    border: 1px solid rgba(255,255,255,0.4);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    z-index: 100;
+    transition: opacity 300ms var(--ease);
+  }
+  .chrome.hidden { opacity: 0; pointer-events: none; }
+  .chrome-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 200ms var(--ease);
+  }
+  .chrome-btn:hover { background: rgba(0,0,0,0.06); }
+  .chrome-counter {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    min-width: 56px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .chrome-divider {
+    width: 1px; height: 16px;
+    background: var(--whisper);
+  }
+  .chrome-session {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: var(--blue-bg);
+    color: var(--blue-text);
+  }
+  .chrome-progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: var(--blue);
+    width: 0%;
+    transition: width 300ms var(--ease);
+    z-index: 101;
+  }
+
+  /* === Overlay menu === */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 280ms var(--ease);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4vh;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .overlay-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    max-width: 1100px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .thumb {
+    aspect-ratio: 16/9;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 200ms var(--ease);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray-500);
+    padding: 8px;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .thumb:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.3); }
+  .thumb.active { border-color: var(--blue); }
+  .thumb-num {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 9px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .thumb.warm { background: var(--canvas-warm); }
+
+  /* === Slide-specific motion graphics === */
+
+  /* Origami fold (Session 1 cover) */
+  .origami {
+    width: clamp(160px, 18vw, 280px);
+    height: clamp(160px, 18vw, 280px);
+    position: relative;
+  }
+  .origami svg { width: 100%; height: 100%; }
+  .origami .fold {
+    transform-origin: center;
+    animation: foldIn 4s var(--ease-out) infinite;
+  }
+  @keyframes foldIn {
+    0%, 100% { transform: rotateY(0) rotateX(0); }
+    25% { transform: rotateY(40deg) rotateX(0); }
+    50% { transform: rotateY(40deg) rotateX(30deg); }
+    75% { transform: rotateY(0) rotateX(30deg); }
+  }
+
+  /* Apple game (Session 2) */
+  .apple-game {
+    width: clamp(280px, 32vw, 480px);
+    height: clamp(180px, 20vw, 300px);
+    background: linear-gradient(180deg, #f0f9ff 0%, #f6f5f4 100%);
+    border-radius: 16px;
+    border: 1px solid var(--whisper);
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .apple {
+    position: absolute;
+    width: 28px; height: 28px;
+    background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a);
+    border-radius: 50%;
+    top: -10%;
+    animation: appleFall 2.4s linear infinite;
+  }
+  .apple::before {
+    content: '';
+    position: absolute;
+    top: -4px; left: 50%;
+    width: 4px; height: 6px;
+    background: #1aae39;
+    border-radius: 2px;
+    transform: translateX(-50%) rotate(20deg);
+  }
+  .apple.a1 { left: 20%; animation-delay: 0s; }
+  .apple.a2 { left: 55%; animation-delay: 0.8s; }
+  .apple.a3 { left: 80%; animation-delay: 1.6s; }
+  @keyframes appleFall {
+    0% { top: -10%; opacity: 0; }
+    10% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { top: 78%; opacity: 0; }
+  }
+  .player {
+    position: absolute;
+    bottom: 8%;
+    left: 50%;
+    width: 56px;
+    height: 36px;
+    background: var(--ink);
+    border-radius: 8px;
+    transform: translateX(-50%);
+    animation: playerMove 3.2s ease-in-out infinite;
+  }
+  .player::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    background: var(--canvas);
+    border-radius: 50%;
+    transform: translateX(-50%);
+  }
+  @keyframes playerMove {
+    0%, 100% { left: 20%; }
+    50% { left: 80%; }
+  }
+  .score-tag {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    padding: 4px 10px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Binary fingers (Session 3) */
+  .binary-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3vh;
+  }
+  .hand {
+    display: flex;
+    gap: clamp(8px, 1vw, 18px);
+    align-items: flex-end;
+  }
+  .finger {
+    width: clamp(50px, 5.5vw, 80px);
+    height: clamp(100px, 11vw, 160px);
+    background: var(--canvas-warm);
+    border: 2px solid var(--whisper);
+    border-radius: 36px 36px 12px 12px;
+    cursor: pointer;
+    transition: all 300ms var(--ease);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+  }
+  .finger.up {
+    background: var(--blue);
+    border-color: var(--blue-active);
+    transform: translateY(-8%);
+    box-shadow: 0 8px 24px rgba(0,117,222,0.3);
+  }
+  .finger-val {
+    font-size: clamp(14px, 1.4vw, 20px);
+    font-weight: 700;
+    color: var(--gray-500);
+    transition: color 300ms;
+    font-variant-numeric: tabular-nums;
+  }
+  .finger.up .finger-val { color: #fff; }
+  .finger-bit {
+    font-size: clamp(20px, 2.6vw, 36px);
+    font-weight: 700;
+    color: var(--gray-300);
+    font-variant-numeric: tabular-nums;
+  }
+  .finger.up .finger-bit { color: #fff; }
+  .binary-readout {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2vw, 32px);
+    margin-top: 2vh;
+    font-variant-numeric: tabular-nums;
+  }
+  .binary-bin {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: clamp(20px, 2.2vw, 32px);
+    color: var(--gray-500);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .binary-equals {
+    font-size: clamp(24px, 2.4vw, 34px);
+    color: var(--gray-300);
+    font-weight: 400;
+  }
+  .binary-dec {
+    font-size: clamp(40px, 5vw, 72px);
+    font-weight: 700;
+    color: var(--blue);
+    letter-spacing: -0.03em;
+  }
+
+  /* Coordinate plane (Session 3 word coordinates) */
+  .coord-plane {
+    width: clamp(380px, 44vw, 680px);
+    height: clamp(280px, 32vw, 480px);
+    position: relative;
+    background: var(--canvas-warm);
+    border-radius: 16px;
+    border: 1px solid var(--whisper);
+    box-shadow: var(--shadow-card);
+  }
+  .coord-axis {
+    position: absolute;
+    background: var(--whisper);
+  }
+  .coord-axis.x { left: 0; right: 0; top: 50%; height: 1.5px; }
+  .coord-axis.y { top: 0; bottom: 0; left: 50%; width: 1.5px; }
+  .coord-label {
+    position: absolute;
+    font-size: clamp(11px, 0.95vw, 14px);
+    color: var(--gray-500);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .coord-label.lbl-x-left { left: 12px; top: 50%; transform: translateY(-160%); }
+  .coord-label.lbl-x-right { right: 12px; top: 50%; transform: translateY(-160%); text-align: right;}
+  .coord-label.lbl-y-top { left: 50%; top: 12px; transform: translateX(8px); }
+  .coord-label.lbl-y-bot { left: 50%; bottom: 12px; transform: translateX(8px); }
+  .word-dot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 9999px;
+    padding: 6px 14px;
+    font-size: clamp(12px, 1.2vw, 16px);
+    font-weight: 600;
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+    opacity: 0;
+    animation: wordIn 600ms var(--ease-out) forwards;
+  }
+  .word-dot::before {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px; height: 8px;
+    background: var(--blue);
+    border-radius: 50%;
+    z-index: -1;
+  }
+  @keyframes wordIn {
+    from { opacity: 0; transform: translate(-50%, -30%) scale(0.7); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+
+  /* King equation (Session 3 big moment) */
+  .equation {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 1.5vw, 28px);
+    font-size: clamp(36px, 4.6vw, 68px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .eq-word {
+    padding: clamp(12px, 1.4vw, 22px) clamp(20px, 2.2vw, 36px);
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    position: relative;
+  }
+  .eq-word.king { color: #c84a23; }
+  .eq-word.man { color: #2a9d99; }
+  .eq-word.woman { color: var(--pink); }
+  .eq-word.queen {
+    background: linear-gradient(135deg, #ffd87a, #ff9100);
+    color: #fff;
+    border-color: #ff9100;
+    box-shadow: 0 12px 40px rgba(255,145,0,0.4);
+  }
+  .eq-op {
+    font-size: clamp(40px, 5vw, 72px);
+    color: var(--gray-300);
+    font-weight: 300;
+  }
+  .eq-q {
+    font-size: clamp(48px, 6vw, 88px);
+    color: var(--blue);
+    font-weight: 800;
+    animation: questionPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes questionPulse {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.08); }
+  }
+
+  /* Apple game step diagrams (Session 2 demo) */
+  .demo-canvas {
+    width: clamp(360px, 42vw, 640px);
+    height: clamp(220px, 26vw, 380px);
+    background: linear-gradient(180deg, #e6f4ff 0%, #f6f5f4 100%);
+    border-radius: 16px;
+    border: 1px solid var(--whisper);
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .demo-step-label {
+    position: absolute;
+    top: 14px; left: 14px;
+    padding: 4px 10px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .demo-arrow {
+    position: absolute;
+    color: var(--gray-300);
+    font-size: 18px;
+  }
+  .demo-arrow.left { left: 18%; bottom: 18%; animation: bobLeft 1.4s ease-in-out infinite alternate; }
+  .demo-arrow.right { right: 18%; bottom: 18%; animation: bobRight 1.4s ease-in-out infinite alternate; }
+  @keyframes bobLeft { from { transform: translateX(0); } to { transform: translateX(-8px); } }
+  @keyframes bobRight { from { transform: translateX(0); } to { transform: translateX(8px); } }
+
+  .demo-player {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(40px, 4.5vw, 64px);
+    height: clamp(26px, 3vw, 42px);
+    background: var(--ink);
+    border-radius: 8px;
+  }
+  .demo-player.move-anim { animation: demoMove 2.4s ease-in-out infinite alternate; }
+  @keyframes demoMove {
+    from { left: 25%; }
+    to { left: 75%; }
+  }
+  .demo-apple-fall {
+    position: absolute;
+    width: 24px; height: 24px;
+    background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a);
+    border-radius: 50%;
+    top: -10%;
+    left: 50%;
+    animation: appleSimpleFall 2s linear infinite;
+  }
+  @keyframes appleSimpleFall {
+    0% { top: -10%; }
+    100% { top: 78%; }
+  }
+  .demo-spark {
+    position: absolute;
+    bottom: 22%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(48px, 5vw, 72px);
+    height: clamp(48px, 5vw, 72px);
+    animation: sparkPulse 1.2s ease-out infinite;
+  }
+  @keyframes sparkPulse {
+    0% { opacity: 1; transform: translateX(-50%) scale(0.5); }
+    100% { opacity: 0; transform: translateX(-50%) scale(1.6); }
+  }
+
+  /* Sentence diagram (Session 2 sentiment) */
+  .sentence-cards {
+    display: flex;
+    gap: clamp(16px, 2vw, 32px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .sentence-card {
+    padding: clamp(20px, 2.4vw, 36px) clamp(24px, 2.6vw, 40px);
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 16px;
+    font-size: clamp(20px, 2.4vw, 32px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sentence-card .face {
+    font-size: 1.4em;
+  }
+
+  /* Compare card grid (Session 2 closing) */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(20px, 2.4vw, 40px);
+    margin-top: 3vh;
+  }
+  .compare-cell {
+    padding: clamp(24px, 2.8vw, 40px);
+    border-radius: 16px;
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .compare-cell.good { border-top: 4px solid var(--green); }
+  .compare-cell.bad { border-top: 4px solid var(--orange); }
+  .compare-mark {
+    font-size: clamp(28px, 3vw, 42px);
+    font-weight: 700;
+  }
+  .compare-mark.green { color: var(--green); }
+  .compare-mark.red { color: var(--orange); }
+  .compare-title {
+    font-size: clamp(20px, 2.2vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .compare-desc {
+    font-size: clamp(13px, 1.2vw, 18px);
+    color: var(--gray-500);
+    line-height: 1.5;
+  }
+
+  /* Word cards for distribution (Session 3) */
+  .word-cards-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    max-width: 80%;
+  }
+  .word-chip {
+    padding: clamp(10px, 1.2vw, 18px) clamp(16px, 1.6vw, 26px);
+    background: var(--canvas);
+    border: 1.5px solid var(--ink);
+    border-radius: 9999px;
+    font-size: clamp(16px, 1.6vw, 22px);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* Concept reveal split */
+  .concept-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(20px, 3vw, 60px);
+    margin-top: 2vh;
+    width: 100%;
+  }
+  .concept-cell {
+    padding: clamp(24px, 3vw, 44px);
+    border-radius: 16px;
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    box-shadow: var(--shadow-card);
+  }
+  .concept-cell .ko {
+    font-size: clamp(28px, 3.4vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+  .concept-cell .en {
+    font-size: clamp(14px, 1.3vw, 18px);
+    color: var(--blue);
+    font-weight: 500;
+    font-style: italic;
+    letter-spacing: 0;
+    margin-bottom: 14px;
+  }
+  .concept-cell .def {
+    font-size: clamp(15px, 1.4vw, 20px);
+    color: var(--gray-500);
+    line-height: 1.5;
+  }
+
+  /* Empty/Observation slide */
+  .observation-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4vh;
+    text-align: center;
+  }
+  .observation-q {
+    font-size: clamp(40px, 5vw, 72px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .observation-hint {
+    font-size: clamp(14px, 1.2vw, 18px);
+    color: var(--gray-300);
+    font-weight: 500;
+    font-style: italic;
+  }
+  .observation-board {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 2vh;
+    max-width: 75%;
+    min-height: 100px;
+  }
+  .obs-bubble {
+    padding: 10px 18px;
+    background: var(--canvas-warm);
+    border-radius: 9999px;
+    border: 1px dashed var(--whisper);
+    font-size: clamp(14px, 1.3vw, 18px);
+    color: var(--gray-300);
+    font-style: italic;
+  }
+
+  /* Roles diagram (Session 1 slide 10) */
+  .roles-diagram {
+    display: flex;
+    align-items: center;
+    gap: clamp(20px, 3vw, 48px);
+    margin-top: 2vh;
+  }
+  .role-card {
+    flex: 1;
+    padding: clamp(20px, 2.4vw, 36px);
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: var(--shadow-card);
+  }
+  .role-icon {
+    font-size: clamp(40px, 4.8vw, 64px);
+    margin-bottom: 12px;
+  }
+  .role-name {
+    font-size: clamp(20px, 2.2vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .role-desc {
+    font-size: clamp(13px, 1.2vw, 17px);
+    color: var(--gray-500);
+    line-height: 1.4;
+  }
+  .role-swap {
+    font-size: clamp(28px, 3vw, 42px);
+    color: var(--blue);
+    font-weight: 300;
+    animation: swap 2s ease-in-out infinite;
+  }
+  @keyframes swap {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(8px); }
+  }
+
+  /* Origami fold steps (Session 1) */
+  .fold-stages {
+    display: flex;
+    gap: clamp(12px, 1.4vw, 24px);
+    align-items: center;
+    justify-content: center;
+    margin-top: 2vh;
+  }
+  .fold-paper {
+    width: clamp(80px, 9vw, 130px);
+    height: clamp(80px, 9vw, 130px);
+    position: relative;
+  }
+  .fold-paper svg { width: 100%; height: 100%; }
+  .fold-arrow {
+    color: var(--gray-300);
+    font-size: clamp(20px, 2.2vw, 30px);
+    font-weight: 200;
+  }
+
+  /* Procedure diagram (Session 1) */
+  .procedure-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(14px, 1.6vw, 24px);
+    max-width: 85%;
+    margin: 2vh auto 0;
+  }
+  .proc-step {
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 12px;
+    padding: clamp(16px, 1.8vw, 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .proc-step .pn {
+    font-size: clamp(11px, 0.95vw, 14px);
+    color: var(--blue);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .proc-step .ph {
+    font-size: clamp(17px, 1.8vw, 24px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .proc-step .pd {
+    font-size: clamp(13px, 1.2vw, 17px);
+    color: var(--gray-500);
+    line-height: 1.45;
+  }
+
+  /* Transformer pipeline (Session 3 epilogue) */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1vw, 16px);
+    max-width: 92%;
+    margin: 0 auto;
+  }
+  .pipe-step {
+    flex: 1;
+    padding: clamp(14px, 1.6vw, 22px);
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: var(--shadow-card);
+  }
+  .pipe-step .n {
+    font-size: clamp(11px, 0.95vw, 14px);
+    color: var(--blue);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .pipe-step .t {
+    font-size: clamp(15px, 1.6vw, 21px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .pipe-arrow {
+    color: var(--gray-300);
+    font-size: clamp(16px, 1.8vw, 24px);
+    flex-shrink: 0;
+  }
+
+  /* Problem-solving flow — 5-step horizontal cards */
+  .problem-flow-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: clamp(4px, 0.5vw, 10px);
+    width: 100%;
+    margin-top: 1.5vh;
+  }
+  .pflow-card {
+    flex: 1;
+    min-width: 0;
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 12px;
+    padding: clamp(12px, 1.4vw, 22px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: var(--shadow-card);
+    position: relative;
+  }
+  .pflow-num {
+    font-size: clamp(10px, 0.85vw, 13px);
+    color: var(--blue);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .pflow-title {
+    font-size: clamp(14px, 1.5vw, 20px);
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    line-height: 1.22;
+    color: var(--ink);
+  }
+  .pflow-desc {
+    font-size: clamp(11px, 1vw, 15px);
+    color: var(--gray-500);
+    line-height: 1.5;
+  }
+  .pflow-arrow {
+    display: flex;
+    align-items: center;
+    color: var(--gray-300);
+    font-size: clamp(12px, 1.2vw, 18px);
+    flex-shrink: 0;
+    padding: 0 2px;
+  }
+
+  /* Animations applied on active */
+  .slide.active .anim-up { animation: animUp 600ms var(--ease-out) backwards; }
+  .slide.active .anim-up-d1 { animation: animUp 600ms var(--ease-out) 100ms backwards; }
+  .slide.active .anim-up-d2 { animation: animUp 600ms var(--ease-out) 200ms backwards; }
+  .slide.active .anim-up-d3 { animation: animUp 600ms var(--ease-out) 300ms backwards; }
+  .slide.active .anim-up-d4 { animation: animUp 600ms var(--ease-out) 400ms backwards; }
+  .slide.active .anim-up-d5 { animation: animUp 600ms var(--ease-out) 500ms backwards; }
+  @keyframes animUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .slide.active .anim-scale { animation: animScale 700ms var(--ease-out) backwards; }
+  @keyframes animScale {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .slide.active .anim-reveal { animation: animReveal 1200ms var(--ease-out) 200ms backwards; }
+  @keyframes animReveal {
+    0% { opacity: 0; letter-spacing: 0.1em; }
+    100% { opacity: 1; letter-spacing: -0.055em; }
+  }
+
+  /* Drawing animation for axis arrows */
+  .draw-line {
+    stroke-dasharray: 200;
+    stroke-dashoffset: 200;
+    animation: drawLine 1.2s var(--ease-out) forwards;
+  }
+  @keyframes drawLine {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Hidden helper */
+  .hide { display: none !important; }
+
+  /* Final note */
+  .end-card {
+    padding: clamp(28px, 3vw, 44px);
+    background: var(--canvas);
+    border: 1px solid var(--whisper);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    text-align: center;
+    max-width: 60%;
+  }
+</style>
+
+<div class="chrome-progress" id="progressBar"></div>
+
+<div class="deck">
+  <div class="stage" id="stage"></div>
+</div>
+
+<div class="chrome" id="chrome">
+  <span class="chrome-session" id="sessionBadge">1차시</span>
+  <div class="chrome-divider"></div>
+  <button class="chrome-btn" id="prevBtn" aria-label="이전">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <span class="chrome-counter" id="counter">1 / 72</span>
+  <button class="chrome-btn" id="nextBtn" aria-label="다음">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
+  <div class="chrome-divider"></div>
+  <button class="chrome-btn" id="gridBtn" aria-label="전체 보기">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+  </button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-grid" id="overlayGrid"></div>
+</div>
+
+<script>
+  // ============ Slide Data ============
+  const slides = [
+    // === SESSION 1 (18 slides) ===
+    { s: 1, t: 'cover', n: 1, title: '짝꿍 로봇에게 색종이 접기 시키기', sub: '절차적 사고 발견 — 40분', motion: 'origami' },
+    { s: 1, t: 'flow', title: '오늘의 흐름', steps: ['연습', '절차서', '검증', '발견'] },
+    { s: 1, t: 'statement', text: '오늘 너희는 짝을 <span class="accent">로봇처럼</span> 부릴 거야.' },
+    { s: 1, t: 'statement', text: '로봇은 <span class="accent">시킨 것만</span> 한다.', big: true },
+    { s: 1, t: 'mission-intro', label: '오늘의 미션', title: '절차서만 보고 친구가 종이접기 성공시키기' },
+    { s: 1, t: 'mission', actNum: 1, time: '10분', title: '종이접기 연습', sub: '교사가 보여주는 영상을 보며 따라 접기' },
+    { s: 1, t: 'fold-info', title: '먼저 — 영상 따라 접어보자', desc: '교사가 보여주는 색종이접기 순서를 보고 천천히 따라합니다. 막히는 부분이 어디인지 표시해두세요.' },
+    { s: 1, t: 'mission', actNum: 2, time: '15분', title: '절차서 만들기', sub: '말로 알려주지 않고, 오직 종이 위 글로만' },
+    { s: 1, t: 'rules', title: '절차서 작성 규칙', rules: ['말로 하지 않는다 — 종이에만 쓴다', '짝과 역할을 교대한다 (명령자 ↔ 로봇)', '막히면 절차서를 즉석에서 고친다', '처음 보는 사람이 따라할 수 있게'] },
+    { s: 1, t: 'roles', title: '역할 교대' },
+    { s: 1, t: 'hint', text: '막혔다면', big: '절차서를 고쳐 줘', sub: '로봇은 시킨 것만 한다. 그러니까 명령을 바꿔야 한다.' },
+    { s: 1, t: 'mission', actNum: 3, time: '7분', title: '옆 친구에게 넘기기', sub: '내 절차서로 다른 친구가 접을 수 있을까?' },
+    { s: 1, t: 'rules', title: '검증 규칙', rules: ['절차서만 본다 — 만든 사람한테 물어볼 수 없다', '막힌 지점에 ✗ 표시한다', '다 끝나면 원래 자리로 돌려준다'] },
+    { s: 1, t: 'observation', q: '어떻게 써야 따라할 수 있었지?', hint: '학생 발견을 칠판에 모읍니다', bubbles: ['순서…', '구체적으로…', '예외 처리…', '그림으로…'] },
+    { s: 1, t: 'reveal', eyebrow: '오늘 우리가 발견한 것은', concept: '절차적 사고', en: 'Procedural Thinking' },
+    { s: 1, t: 'problem-flow', title: '절차적 사고로 문제를 풀어가는 과정', steps: [
+      { n: '01', t: '문제 이해하기', d: '이 문제가 정말 무엇을 묻는지 파악한다.' },
+      { n: '02', t: '필요한 정보 찾기', d: '풀려면 어떤 자료와 조건이 있어야 할지 찾는다.' },
+      { n: '03', t: '작게 나누어 풀기', d: '한 번에 안 풀리면 — 작은 문제로 쪼개서 푼다.' },
+      { n: '04', t: '공통점 묶기', d: '비슷한 해결 방법은 하나로 묶어 표현한다.' },
+      { n: '05', t: '불필요한 부분 제거', d: '꼭 필요한 것만 남기고 군더더기를 덜어낸다.' }
+    ]},
+    { s: 1, t: 'procedure', title: '절차적 사고의 세 가지', steps: [
+      { n: '01', h: '순서', d: '먼저 할 일과 나중 할 일을 구분한다' },
+      { n: '02', h: '구체성', d: '"적당히"가 아니라 "몇 cm" 까지 적는다' },
+      { n: '03', h: '조건', d: '만약 ~라면 어떻게 할지 미리 적는다' }
+    ]},
+    { s: 1, t: 'action', prompt: '오늘 발견한 것', sub: '한 줄로 적어보자' },
+    { s: 1, t: 'preview', from: '1차시', body: '오늘은 종이 위에 절차를 썼다.', toLabel: '다음 시간', toBody: '컴퓨터에게 직접 시켜본다.' },
+
+    // === SESSION 2 (21 slides) ===
+    { s: 2, t: 'cover', n: 2, title: '엔트리로 게임 만들기', sub: '코딩의 가능성과 한계 — 40분', motion: 'apple' },
+    { s: 2, t: 'recap', title: '어제 우리는', body: '절차적 사고를 발견했다.', concept: '절차적 사고' },
+    { s: 2, t: 'statement', text: '어제는 <span class="accent">종이로</span>. 오늘은?', big: false },
+    { s: 2, t: 'statement', text: '컴퓨터한테 <span class="accent">직접</span> 시킨다.', big: true },
+    { s: 2, t: 'flow', title: '오늘의 흐름', steps: ['게임 제작', '텍스트 코딩', '한계 도전', '발견'] },
+    { s: 2, t: 'mission', actNum: 1, time: '15분', title: '사과 받기 게임 만들기', sub: '좌우 화살표로 캐릭터를 움직여, 떨어지는 사과를 받자' },
+    { s: 2, t: 'demo-step', step: '①', stepTitle: '캐릭터 좌우 이동', desc: '오른쪽 화살표를 누르면 → 캐릭터가 오른쪽으로 움직인다. 왼쪽 화살표면 ← 왼쪽으로.', variant: 'move' },
+    { s: 2, t: 'demo-step', step: '②', stepTitle: '사과 떨어뜨리기', desc: '시작 신호가 오면 사과는 위에서 아래로 떨어진다. 바닥에 닿으면 다시 위에서.', variant: 'fall' },
+    { s: 2, t: 'demo-step', step: '③', stepTitle: '닿으면 점수 +1', sub: '사과와 캐릭터가 닿으면 → 점수가 1점 늘어난다.', variant: 'score' },
+    { s: 2, t: 'challenge', text: '직접 만들고 — <span class="accent">플레이해 봐</span>' },
+    { s: 2, t: 'mission', actNum: 2, time: '10분', title: '텍스트 코딩 맛보기', sub: '블록 말고, 글로 코드를 쳐보자' },
+    { s: 2, t: 'code', label: '첫 번째 줄', code: '<span class="kw">print</span>(<span class="str">"안녕"</span>)', desc: '괄호 안에 적은 글이 화면에 나타난다.' },
+    { s: 2, t: 'code', label: '두 번째 줄 — 조건문', code: '<span class="kw">if</span> 점수 &gt; <span class="num">10</span>:\n    <span class="kw">print</span>(<span class="str">"잘했어"</span>)', desc: '점수가 10보다 크면, "잘했어"를 보여준다.' },
+    { s: 2, t: 'reveal-small', eyebrow: '발견했지?', big: '블록을 글로 쓴 것뿐이네.', sub: '본질은 같다 — 컴퓨터가 따라할 절차를 적는다는 점.' },
+    { s: 2, t: 'mission', actNum: 3, time: '7분', title: '한계 도전', sub: '이건 코딩으로 풀 수 있을까?' },
+    { s: 2, t: 'challenge', text: '이 글이 <span class="accent">기쁜 글</span>인지 <span class="accent">슬픈 글</span>인지 판단해 줘.' },
+    { s: 2, t: 'sentence-demo', title: '판단해야 할 문장 예시' },
+    { s: 2, t: 'try-prompt', big: 'if-then으로 시도해 봐', sub: '모둠끼리 — "이런 단어가 있으면 슬픈 글, 저런 단어가 있으면 기쁜 글" — 규칙으로 풀어보자.' },
+    { s: 2, t: 'observation', q: '어디서 막혔지?', hint: '학생 발견을 칠판에 모읍니다', bubbles: ['단어가 너무 많아…', '반대로 쓴 경우도 있어…', '문맥…', '예외…'] },
+    { s: 2, t: 'compare', title: '오늘 우리가 발견한 것', good: { title: '규칙이 명확한 일', desc: '점수 계산, 정렬, 조건 분기 — 절차로 깔끔히 적힌다' }, bad: { title: '규칙이 무한한 일', desc: '감정, 그림, 사람 말 — if-then으로 다 적을 수 없다' }},
+    { s: 2, t: 'preview', from: '2차시', body: '컴퓨터는 규칙이 무한한 일을 어렵다고 했다.', toLabel: '다음 시간', toBody: 'AI는 어떻게 해내는지 알아본다.' },
+
+    // === SESSION 3 (33 slides) ===
+    { s: 3, t: 'cover', n: 3, title: '컴퓨터는 사람 말을 어떻게 이해할까?', sub: '이진법에서 임베딩까지 — 40분', motion: 'coord' },
+    { s: 3, t: 'recap', title: '어제 우리가 못 푼 문제', body: '"이 글이 기쁜 글인지 슬픈 글인지" — 규칙이 무한한 일.', concept: '규칙이 무한한 일' },
+    { s: 3, t: 'statement', text: 'AI는 어떻게 <span class="accent">이걸</span> 해낼까?', big: false },
+    { s: 3, t: 'statement', text: '그 전에 — 컴퓨터는 원래 뭘 이해하지?', big: false },
+    { s: 3, t: 'flow', title: '오늘의 흐름', steps: ['이진법', '단어', '좌표 게임', '명명'] },
+    { s: 3, t: 'mission', actNum: 1, time: '8분', title: '손가락 이진법', sub: '컴퓨터의 언어로 숫자를 표현해 보자' },
+    { s: 3, t: 'binary-intro', big: '컴퓨터의 언어는 0과 1', sub: '컴퓨터는 켜짐(1)과 꺼짐(0) 두 상태만 안다.' },
+    { s: 3, t: 'binary-rule', title: '다섯 손가락 = 1 · 2 · 4 · 8 · 16', sub: '펴면(↑) 1, 접으면(↓) 0. 손가락 값을 모두 더하면 그 숫자.' },
+    { s: 3, t: 'binary-interactive', title: '직접 해 보자', sub: '손가락을 눌러서 펴고 접어 봐' },
+    { s: 3, t: 'quiz', label: '퀴즈', q: '5는 어떻게 표현해?', hint: '5 = 4 + 1' },
+    { s: 3, t: 'quiz', label: '퀴즈', q: '11은? 그리고 31은?', hint: '11 = 8 + 2 + 1 ｜ 31 = 16 + 8 + 4 + 2 + 1' },
+    { s: 3, t: 'challenge', text: '자기 출석번호를 <span class="accent">손가락으로</span> 표현해 봐' },
+    { s: 3, t: 'reveal-small', eyebrow: '발견했지?', big: '컴퓨터는 모든 걸 숫자로 본다.', sub: '결국 0과 1의 조합으로.' },
+    { s: 3, t: 'mission', actNum: 2, time: '4분', title: '그럼 단어는?', sub: '컴퓨터한테 \'고양이\'를 어떻게 줘야 할까?' },
+    { s: 3, t: 'naive-mapping', title: '고양이 = 1번, 강아지 = 2번?', sub: '이렇게 번호만 매기면 어떻게 될까?' },
+    { s: 3, t: 'statement', text: '그러면 <span class="accent">"강아지와 고양이가 비슷하다"</span>는 어떻게 표현하지?', big: false },
+    { s: 3, t: 'pair-talk', label: '짝 토론', time: '2분', big: '한 번 생각해 봐', sub: '"비슷함"을 숫자로 표현하려면 어떻게 해야 할까?' },
+    { s: 3, t: 'mission', actNum: 3, time: '15분', title: '단어 좌표 게임', sub: '교실 전체를 좌표로 만들고, 단어들을 자기 자리로 보낸다' },
+    { s: 3, t: 'coord-intro', big: '교실 전체를 좌표로 만든다', sub: '책상이 놓인 위치가 단어의 좌표가 된다.' },
+    { s: 3, t: 'axis-intro', title: '가로축', label: '생물', label2: '사물', dir: 'x' },
+    { s: 3, t: 'axis-intro', title: '세로축', label: '큼', label2: '작음', dir: 'y' },
+    { s: 3, t: 'word-cards', title: '단어 카드 분배', words: ['코끼리', '강아지', '고양이', '연필', '자동차', '지우개', '기린', '책상', '햄스터', '클립'] },
+    { s: 3, t: 'challenge', text: '자기 좌표 자리로 <span class="accent">이동!</span>' },
+    { s: 3, t: 'coord-plane', title: '비슷한 단어들이 어디 모였지?' },
+    { s: 3, t: 'equation', title: '빅 모먼트', word1: '왕', op1: '−', word2: '남자', op2: '+', word3: '여자', result: '?' },
+    { s: 3, t: 'equation', title: '추측해 봐', word1: '왕', op1: '−', word2: '남자', op2: '+', word3: '여자', result: '?', emphasize: true },
+    { s: 3, t: 'equation', title: '정답', word1: '왕', op1: '−', word2: '남자', op2: '+', word3: '여자', result: '여왕' },
+    { s: 3, t: 'observation', q: '학생 결론을 모은다', hint: '"비슷한 의미는 가까이 있다", "단어로도 계산이 된다…"', bubbles: ['가까이…', '연산이…', '의미…', '방향…'] },
+    { s: 3, t: 'concept-split', cells: [
+      { ko: '벡터', en: 'Vector', def: '여러 개의 숫자로 이루어진 좌표. 단어의 위치를 정해주는 값.' },
+      { ko: '임베딩', en: 'Embedding', def: '단어를 벡터(좌표)로 바꾸는 일. 비슷한 의미는 가까운 좌표가 된다.' }
+    ]},
+    { s: 3, t: 'reveal-small', eyebrow: '오늘 발견한 AI의 비밀', big: '비슷한 의미는 가까이 둔다.', sub: 'AI가 사람 말을 이해하는 첫 번째 비결.' },
+    { s: 3, t: 'pipeline-preview', title: '다음 시간에 배울 흐름', steps: [
+      { n: '01', t: '단어를 좌표로' },
+      { n: '02', t: '어디 볼지 고르기' },
+      { n: '03', t: '답 만들기' }
+    ]},
+    { s: 3, t: 'announce', big: '모둠 프로젝트 주제 선정', sub: '다음 시간부터 우리 모둠은 어떤 AI 도구를 만들지 정한다.' },
+    { s: 3, t: 'preview', from: '3차시', body: '단어 → 좌표 → 의미. AI 이해의 첫 단계를 봤다.', toLabel: '다음 시간', toBody: '프롬프트가 결과를 어떻게 바꾸는지 — 한 줄 실험.' },
+  ];
+
+  // ============ Renderers ============
+  const sessionTitles = {
+    1: { title: '짝꿍 로봇에게 색종이 접기 시키기', sub: '절차적 사고 발견' },
+    2: { title: '엔트리로 게임 만들기', sub: '코딩의 가능성과 한계' },
+    3: { title: '컴퓨터는 사람 말을 어떻게 이해할까?', sub: '이진법에서 임베딩까지' }
+  };
+
+  function header(slide, sessionLabel) {
+    const sub = sessionTitles[slide.s];
+    return `
+      <div class="slide-header">
+        <div class="slide-header-left">
+          <span class="session-tag">${sessionLabel || sub.sub}</span>
+        </div>
+      </div>`;
+  }
+
+  function render(slide, idx) {
+    const sNum = slide.s;
+    const warm = ['flow','rules','procedure','word-cards','pipeline-preview','recap','quiz','axis-intro','coord-intro','naive-mapping','pair-talk','sentence-demo','try-prompt','binary-rule','binary-intro','fold-info','roles','hint'].includes(slide.t);
+    const dark = slide.t === 'reveal' || (slide.t === 'reveal-small' && slide.dark);
+    const cls = `slide ${warm ? 'warm' : ''} ${dark ? 'dark' : ''}`;
+
+    switch (slide.t) {
+      case 'cover': return coverSlide(slide, cls);
+      case 'flow': return flowSlide(slide, cls);
+      case 'statement': return statementSlide(slide, cls);
+      case 'mission-intro': return missionIntroSlide(slide, cls);
+      case 'mission': return missionSlide(slide, cls);
+      case 'fold-info': return foldInfoSlide(slide, cls);
+      case 'rules': return rulesSlide(slide, cls);
+      case 'roles': return rolesSlide(slide, cls);
+      case 'hint': return hintSlide(slide, cls);
+      case 'observation': return observationSlide(slide, cls);
+      case 'reveal': return revealSlide(slide, cls);
+      case 'reveal-small': return revealSmallSlide(slide, cls);
+      case 'procedure': return procedureSlide(slide, cls);
+      case 'problem-flow': return problemFlowSlide(slide, cls);
+      case 'action': return actionSlide(slide, cls);
+      case 'preview': return previewSlide(slide, cls);
+      case 'recap': return recapSlide(slide, cls);
+      case 'demo-step': return demoStepSlide(slide, cls);
+      case 'challenge': return challengeSlide(slide, cls);
+      case 'code': return codeSlide(slide, cls);
+      case 'sentence-demo': return sentenceDemoSlide(slide, cls);
+      case 'try-prompt': return tryPromptSlide(slide, cls);
+      case 'compare': return compareSlide(slide, cls);
+      case 'binary-intro': return binaryIntroSlide(slide, cls);
+      case 'binary-rule': return binaryRuleSlide(slide, cls);
+      case 'binary-interactive': return binaryInteractiveSlide(slide, cls, idx);
+      case 'quiz': return quizSlide(slide, cls);
+      case 'naive-mapping': return naiveMappingSlide(slide, cls);
+      case 'pair-talk': return pairTalkSlide(slide, cls);
+      case 'coord-intro': return coordIntroSlide(slide, cls);
+      case 'axis-intro': return axisIntroSlide(slide, cls);
+      case 'word-cards': return wordCardsSlide(slide, cls);
+      case 'coord-plane': return coordPlaneSlide(slide, cls);
+      case 'equation': return equationSlide(slide, cls);
+      case 'concept-split': return conceptSplitSlide(slide, cls);
+      case 'pipeline-preview': return pipelinePreviewSlide(slide, cls);
+      case 'announce': return announceSlide(slide, cls);
+    }
+    return `<div class="${cls}"><div class="center-stack"><div class="display">${slide.t}</div></div></div>`;
+  }
+
+  // === Slide template functions ===
+
+  function coverSlide(s, cls) {
+    const motion = s.motion === 'origami' ? origamiSVG() :
+                   s.motion === 'apple' ? appleSVG() :
+                   s.motion === 'coord' ? coordSVG() : '';
+    return `<section class="${cls}">
+      <div class="cover-meta">
+        <span class="cover-num anim-up">SESSION ${String(s.n).padStart(2,'0')}</span>
+      </div>
+      <div style="flex:1; display:flex; align-items:center; gap: 6%;">
+        <div style="flex: 1.4;">
+          <div class="cover-title anim-up-d1">${s.title}</div>
+          <div class="cover-sub anim-up-d2">${s.sub}</div>
+        </div>
+        <div style="flex: 1; display:flex; justify-content:center; align-items:center;">
+          ${motion}
+        </div>
+      </div>
+      <div class="cover-rule"></div>
+      <div class="cover-footer">
+        <span>초등 6학년 영재 · 이선학</span>
+        <span>인공지능과 코딩하기</span>
+      </div>
+    </section>`;
+  }
+
+  function origamiSVG() {
+    return `<div class="origami">
+      <svg viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="og" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0075de"/>
+            <stop offset="100%" stop-color="#005bab"/>
+          </linearGradient>
+        </defs>
+        <g class="fold" style="transform-origin: 100px 100px;">
+          <polygon points="40,40 160,40 160,160 40,160" fill="url(#og)" opacity="0.85"/>
+          <polygon points="40,40 160,40 100,100" fill="#fafaf8" opacity="0.4"/>
+          <polygon points="40,160 160,160 100,100" fill="#000" opacity="0.15"/>
+          <line x1="100" y1="100" x2="40" y2="40" stroke="#fff" stroke-width="0.8" opacity="0.5"/>
+          <line x1="100" y1="100" x2="160" y2="40" stroke="#fff" stroke-width="0.8" opacity="0.5"/>
+          <line x1="100" y1="100" x2="40" y2="160" stroke="#fff" stroke-width="0.8" opacity="0.5"/>
+          <line x1="100" y1="100" x2="160" y2="160" stroke="#fff" stroke-width="0.8" opacity="0.5"/>
+        </g>
+      </svg>
+    </div>`;
+  }
+
+  function appleSVG() {
+    return `<div class="apple-game">
+      <div class="score-tag">SCORE 7</div>
+      <div class="apple a1"></div>
+      <div class="apple a2"></div>
+      <div class="apple a3"></div>
+      <div class="player"></div>
+    </div>`;
+  }
+
+  function coordSVG() {
+    return `<div style="width: clamp(220px, 26vw, 360px); height: clamp(220px, 26vw, 360px); position:relative;">
+      <svg viewBox="0 0 300 300" style="width:100%; height:100%;">
+        <line x1="20" y1="150" x2="280" y2="150" stroke="#d6d3d0" stroke-width="1.5"/>
+        <line x1="150" y1="20" x2="150" y2="280" stroke="#d6d3d0" stroke-width="1.5"/>
+        <polygon points="280,150 270,144 270,156" fill="#a39e98"/>
+        <polygon points="150,20 144,30 156,30" fill="#a39e98"/>
+      </svg>
+      <div style="position:absolute; left:18%; top:22%; padding: 5px 12px; background:#fff; border:1px solid rgba(0,0,0,0.1); border-radius:9999px; font-size:12px; font-weight:600; box-shadow: 0 4px 12px rgba(0,0,0,0.06); animation: wordIn 800ms ease-out 100ms backwards;">코끼리</div>
+      <div style="position:absolute; left:62%; top:62%; padding: 4px 10px; background:#fff; border:1px solid rgba(0,0,0,0.1); border-radius:9999px; font-size:11px; font-weight:600; box-shadow: 0 4px 12px rgba(0,0,0,0.06); animation: wordIn 800ms ease-out 300ms backwards;">연필</div>
+      <div style="position:absolute; left:32%; top:55%; padding: 4px 10px; background:#fff; border:1px solid rgba(0,0,0,0.1); border-radius:9999px; font-size:11px; font-weight:600; box-shadow: 0 4px 12px rgba(0,0,0,0.06); animation: wordIn 800ms ease-out 500ms backwards;">고양이</div>
+      <div style="position:absolute; left:72%; top:28%; padding: 4px 10px; background:#0075de; color:#fff; border-radius:9999px; font-size:11px; font-weight:600; box-shadow: 0 4px 12px rgba(0,117,222,0.3); animation: wordIn 800ms ease-out 700ms backwards;">자동차</div>
+    </div>`;
+  }
+
+  function flowSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <div class="flow-grid">
+          ${s.steps.map((step, i) => `
+            <div class="flow-step anim-up-d${i+1}">
+              <span class="flow-step-num">STEP ${String(i+1).padStart(2,'0')}</span>
+              <span class="flow-step-title">${step}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function statementSlide(s, cls) {
+    const size = s.big ? 'display' : 'statement';
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <span class="quote-mark anim-up">"</span>
+        <div class="statement anim-up-d1">${s.text}</div>
+      </div>
+    </section>`;
+  }
+
+  function missionIntroSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center;">
+        <span class="pill anim-up"><span class="dot"></span>${s.label}</span>
+        <div class="display anim-up-d1">${s.title}</div>
+      </div>
+    </section>`;
+  }
+
+  function missionSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="mission-wrap">
+        <div class="mission-meta anim-up">
+          <span class="pill"><span class="dot"></span>활동 ${s.actNum}</span>
+          <span class="timer-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+            ${s.time}
+          </span>
+        </div>
+        <h1 class="mission-title anim-up-d1">${s.title}</h1>
+        ${s.sub ? `<p class="mission-sub anim-up-d2">${s.sub}</p>` : ''}
+      </div>
+    </section>`;
+  }
+
+  function foldInfoSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <p class="body-lg anim-up-d1" style="max-width: 80%;">${s.desc}</p>
+        <div class="fold-stages anim-up-d2">
+          ${foldStage(1)} <span class="fold-arrow">→</span>
+          ${foldStage(2)} <span class="fold-arrow">→</span>
+          ${foldStage(3)} <span class="fold-arrow">→</span>
+          ${foldStage(4)}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function foldStage(n) {
+    const paths = {
+      1: `<rect x="10" y="10" width="80" height="80" fill="#0075de" opacity="0.85"/>`,
+      2: `<rect x="10" y="10" width="80" height="80" fill="#0075de" opacity="0.5"/>
+          <polygon points="10,10 90,10 50,50" fill="#0075de" opacity="0.95"/>`,
+      3: `<polygon points="10,90 90,90 50,50" fill="#0075de" opacity="0.5"/>
+          <polygon points="10,10 90,10 50,50" fill="#0075de" opacity="0.95"/>
+          <polygon points="50,50 90,90 90,10" fill="#0075de" opacity="0.75"/>`,
+      4: `<polygon points="10,90 90,90 50,50" fill="#0075de" opacity="0.5"/>
+          <polygon points="10,10 50,50 10,90" fill="#0075de" opacity="0.65"/>
+          <polygon points="90,10 90,90 50,50" fill="#0075de" opacity="0.85"/>
+          <polygon points="10,10 90,10 50,50" fill="#0075de" opacity="0.95"/>`
+    };
+    return `<div class="fold-paper">
+      <svg viewBox="0 0 100 100">${paths[n]}</svg>
+    </div>`;
+  }
+
+  function rulesSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <div class="rules-list">
+          ${s.rules.map((r, i) => `
+            <div class="rule-item anim-up-d${Math.min(i+1, 5)}">
+              <div class="rule-num">${i+1}</div>
+              <div class="rule-text">${r}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function rolesSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="align-items: center;">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <p class="body-lg anim-up-d1">7분 뒤, 명령자와 로봇이 자리를 바꾼다.</p>
+        <div class="roles-diagram anim-up-d2" style="width: 80%;">
+          <div class="role-card">
+            <div class="role-icon">🧑‍✈️</div>
+            <div class="role-name">명령자</div>
+            <div class="role-desc">절차서를 쓴다. 말은 못 한다.</div>
+          </div>
+          <span class="role-swap">⇄</span>
+          <div class="role-card">
+            <div class="role-icon">🤖</div>
+            <div class="role-name">로봇</div>
+            <div class="role-desc">절차서대로만 종이를 접는다.</div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function hintSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <div class="caption anim-up" style="text-transform: uppercase; letter-spacing: 0.08em;">${s.text}</div>
+        <div class="display anim-up-d1">${s.big}</div>
+        ${s.sub ? `<p class="body-lg anim-up-d2" style="max-width: 70%;">${s.sub}</p>` : ''}
+      </div>
+    </section>`;
+  }
+
+  function observationSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="observation-wrap">
+        <div class="observation-q anim-up">${s.q}</div>
+        <div class="observation-hint anim-up-d1">${s.hint}</div>
+        <div class="observation-board anim-up-d2">
+          ${(s.bubbles || []).map(b => `<div class="obs-bubble">${b}</div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function revealSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="reveal-wrap">
+        <div class="reveal-eyebrow anim-up">${s.eyebrow}</div>
+        <div class="reveal-concept anim-reveal">${s.concept}</div>
+        <div class="reveal-line"></div>
+        <div class="reveal-concept-en anim-up-d3">${s.en}</div>
+      </div>
+    </section>`;
+  }
+
+  function revealSmallSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="reveal-wrap">
+        ${s.eyebrow ? `<div class="reveal-eyebrow anim-up">${s.eyebrow}</div>` : ''}
+        <div class="display anim-up-d1" style="max-width: 90%;">${s.big}</div>
+        ${s.sub ? `<p class="body-lg anim-up-d2" style="max-width: 65%;">${s.sub}</p>` : ''}
+      </div>
+    </section>`;
+  }
+
+  function procedureSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center;">
+        <h1 class="h1 anim-up" style="text-align: center;">${s.title}</h1>
+        <div class="procedure-steps">
+          ${s.steps.map((step, i) => `
+            <div class="proc-step anim-up-d${i+1}">
+              <span class="pn">${step.n}</span>
+              <span class="ph">${step.h}</span>
+              <span class="pd">${step.d}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function problemFlowSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center; align-items: center;">
+        <div class="caption anim-up" style="text-align: center;">절차적 사고를 — 실제 문제에 쓰는 5단계</div>
+        <h1 class="display-md anim-up-d1" style="text-align: center; max-width: 88%;">${s.title}</h1>
+        <div class="problem-flow-row" style="margin-top: 2.5vh;">
+          ${s.steps.map((step, i) => `
+            <div class="pflow-card anim-up-d${Math.min(i+1, 5)}">
+              <span class="pflow-num">STEP ${step.n}</span>
+              <div class="pflow-title">${step.t}</div>
+              <div class="pflow-desc">${step.d}</div>
+            </div>
+            ${i < s.steps.length - 1 ? `<span class="pflow-arrow anim-up-d${Math.min(i+2, 5)}">→</span>` : ''}
+          `).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function actionSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack">
+        <div class="action-prompt anim-up">${s.prompt}</div>
+        <p class="body-lg anim-up-d1">${s.sub}</p>
+        <div class="action-lines anim-up-d2">
+          ${[1,2,3].map(() => `<div class="action-line"></div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function previewSlide(s, cls) {
+    return `<section class="${cls} warm">
+      ${header(s)}
+      <div class="left-stack" style="justify-content:center; align-items:center;">
+        <div style="display:flex; align-items: stretch; gap: clamp(20px, 3vw, 60px); width: 90%;">
+          <div class="card" style="flex:1; opacity:0.5;">
+            <div class="caption" style="margin-bottom: 8px;">${s.from}</div>
+            <div class="h2">${s.body}</div>
+          </div>
+          <div style="display: flex; align-items: center; font-size: 2vw; color: var(--gray-300);">→</div>
+          <div class="card" style="flex:1; border: 2px solid var(--blue);">
+            <div class="caption" style="color: var(--blue); margin-bottom: 8px;">${s.toLabel}</div>
+            <div class="h2">${s.toBody}</div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function recapSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center; align-items: center;">
+        <div class="caption anim-up">${s.title}</div>
+        <div class="display-md anim-up-d1" style="text-align:center; max-width:75%;">${s.body}</div>
+        ${s.concept ? `<span class="pill anim-up-d2" style="font-size: clamp(13px, 1.2vw, 18px); padding: 8px 16px;"><span class="dot"></span>${s.concept}</span>` : ''}
+      </div>
+    </section>`;
+  }
+
+  function demoStepSlide(s, cls) {
+    let visual = '';
+    if (s.variant === 'move') {
+      visual = `<div class="demo-canvas">
+        <div class="demo-step-label">STEP ${s.step}</div>
+        <span class="demo-arrow left">←</span>
+        <span class="demo-arrow right">→</span>
+        <div class="demo-player move-anim"></div>
+      </div>`;
+    } else if (s.variant === 'fall') {
+      visual = `<div class="demo-canvas">
+        <div class="demo-step-label">STEP ${s.step}</div>
+        <div class="demo-apple-fall"></div>
+        <div class="demo-player"></div>
+      </div>`;
+    } else if (s.variant === 'score') {
+      visual = `<div class="demo-canvas">
+        <div class="demo-step-label">STEP ${s.step}</div>
+        <div class="score-tag">SCORE +1</div>
+        <div class="demo-spark" style="background: radial-gradient(circle, #ffd87a, transparent); border-radius: 50%;"></div>
+        <div class="demo-player"></div>
+      </div>`;
+    }
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center; align-items: center;">
+        <div style="display: flex; gap: 5%; align-items: center; width: 95%;">
+          <div style="flex: 1;">
+            <div class="caption anim-up" style="margin-bottom: 8px;">${s.step} 단계</div>
+            <h1 class="display-md anim-up-d1">${s.stepTitle}</h1>
+            <p class="body-lg anim-up-d2" style="margin-top: 14px;">${s.desc || s.sub}</p>
+          </div>
+          <div class="anim-scale" style="flex: 1; display: flex; justify-content: center;">
+            ${visual}
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function challengeSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <div class="display anim-up-d1" style="max-width: 88%;">${s.text}</div>
+      </div>
+    </section>`;
+  }
+
+  function codeSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center; align-items: center;">
+        <div class="caption anim-up">${s.label}</div>
+        <div class="code-box anim-scale"><pre style="margin: 0; font-family: inherit;">${s.code}<span class="typing-cursor"></span></pre></div>
+        <p class="body-lg anim-up-d2" style="text-align: center; max-width: 70%;">${s.desc}</p>
+      </div>
+    </section>`;
+  }
+
+  function sentenceDemoSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center; align-items: center;">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <div class="sentence-cards" style="margin-top: 2vh;">
+          <div class="sentence-card anim-up-d1">
+            <span class="face">😊</span>
+            <span>오늘은 정말 신난다!</span>
+          </div>
+          <div class="sentence-card anim-up-d2">
+            <span class="face">😢</span>
+            <span>배가 너무 아파요…</span>
+          </div>
+        </div>
+        <div class="sentence-cards anim-up-d3" style="margin-top: 3vh;">
+          <div class="sentence-card" style="background: var(--canvas-warm); border-style: dashed;">
+            <span class="face">🤔</span>
+            <span>"안 슬프지는 않은 것 같은…"</span>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function tryPromptSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <div class="display-md anim-up">${s.big}</div>
+        <p class="body-lg anim-up-d1" style="max-width: 70%;">${s.sub}</p>
+        <div class="code-box anim-up-d2" style="font-size: clamp(14px, 1.4vw, 20px); padding: clamp(14px, 1.6vw, 22px) clamp(18px, 2vw, 28px); max-width: 70%;"><pre style="margin: 0; font-family: inherit;"><span class="kw">if</span> <span class="str">"신난다"</span> <span class="kw">in</span> 문장:
+    <span class="kw">print</span>(<span class="str">"기쁨"</span>)
+<span class="kw">elif</span> <span class="str">"아파"</span> <span class="kw">in</span> 문장:
+    <span class="kw">print</span>(<span class="str">"슬픔"</span>)
+<span class="cmt"># 그런데… 다른 단어들은?</span></pre></div>
+      </div>
+    </section>`;
+  }
+
+  function compareSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack">
+        <div class="caption anim-up">오늘 우리가 발견한 것</div>
+        <h1 class="display-md anim-up-d1">${s.title}</h1>
+        <div class="compare-grid">
+          <div class="compare-cell good anim-up-d2">
+            <div class="compare-mark green">⭕</div>
+            <div class="compare-title">${s.good.title}</div>
+            <div class="compare-desc">${s.good.desc}</div>
+          </div>
+          <div class="compare-cell bad anim-up-d3">
+            <div class="compare-mark red">❌</div>
+            <div class="compare-title">${s.bad.title}</div>
+            <div class="compare-desc">${s.bad.desc}</div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function binaryIntroSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <div class="display anim-up">${s.big}</div>
+        <p class="body-lg anim-up-d1" style="max-width: 60%;">${s.sub}</p>
+        <div style="display: flex; gap: 24px; margin-top: 3vh;">
+          <div class="anim-scale" style="width: clamp(80px, 8vw, 120px); height: clamp(80px, 8vw, 120px); border-radius: 50%; background: var(--canvas-warm); border: 2px solid var(--whisper); display:flex; align-items:center; justify-content:center; font-size: clamp(40px, 4vw, 60px); font-weight: 700; color: var(--gray-300); font-family: 'JetBrains Mono', monospace;">0</div>
+          <div class="anim-scale" style="width: clamp(80px, 8vw, 120px); height: clamp(80px, 8vw, 120px); border-radius: 50%; background: var(--blue); display:flex; align-items:center; justify-content:center; font-size: clamp(40px, 4vw, 60px); font-weight: 700; color: #fff; font-family: 'JetBrains Mono', monospace; box-shadow: 0 12px 32px rgba(0,117,222,0.3);">1</div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function binaryRuleSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <p class="body-lg anim-up-d1" style="max-width: 70%;">${s.sub}</p>
+        <div class="anim-up-d2" style="display:flex; gap: clamp(8px,1vw,18px); align-items:flex-end; margin-top: 2vh;">
+          ${[16, 8, 4, 2, 1].map((v, i) => `
+            <div style="display:flex; flex-direction:column; align-items:center; gap: 12px;">
+              <div style="width: clamp(50px, 5vw, 70px); height: clamp(60px, 7vw, 100px); background: var(--canvas-warm); border: 2px solid var(--whisper); border-radius: 30px 30px 8px 8px; display:flex; align-items:center; justify-content:center; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--gray-500);">${v}</div>
+              <div class="caption">${v}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function binaryInteractiveSlide(s, cls, idx) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <p class="body-lg anim-up-d1">${s.sub}</p>
+        <div class="binary-wrap anim-up-d2">
+          <div class="hand" id="hand-${idx}">
+            ${[16,8,4,2,1].map((v, i) => `
+              <div class="finger" data-val="${v}" data-idx="${i}" onclick="toggleFinger(this, ${idx})">
+                <div class="finger-bit">0</div>
+                <div class="finger-val">${v}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="binary-readout">
+            <div class="binary-bin" id="bin-${idx}">00000</div>
+            <div class="binary-equals">=</div>
+            <div class="binary-dec" id="dec-${idx}">0</div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function quizSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <span class="pill orange anim-up"><span class="dot"></span>${s.label}</span>
+        <div class="display-md anim-up-d1" style="max-width: 80%;">${s.q}</div>
+        <p class="body-lg anim-up-d2" style="font-family: 'JetBrains Mono', monospace; letter-spacing: 0; max-width: 80%; color: var(--gray-300);">${s.hint}</p>
+      </div>
+    </section>`;
+  }
+
+  function naiveMappingSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <h1 class="display-md anim-up">${s.title}</h1>
+        <p class="body-lg anim-up-d1">${s.sub}</p>
+        <div class="anim-up-d2" style="display:flex; gap: clamp(16px, 2vw, 32px); margin-top: 2vh;">
+          <div style="display:flex; flex-direction:column; align-items:center; gap: 8px;">
+            <div style="font-size: clamp(20px, 2vw, 28px); font-weight: 700;">고양이</div>
+            <div style="width: 80px; height: 1px; background: var(--whisper);"></div>
+            <div style="font-size: clamp(28px, 3vw, 44px); font-weight: 700; color: var(--blue); font-family: 'JetBrains Mono', monospace;">1</div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap: 8px;">
+            <div style="font-size: clamp(20px, 2vw, 28px); font-weight: 700;">강아지</div>
+            <div style="width: 80px; height: 1px; background: var(--whisper);"></div>
+            <div style="font-size: clamp(28px, 3vw, 44px); font-weight: 700; color: var(--blue); font-family: 'JetBrains Mono', monospace;">2</div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap: 8px;">
+            <div style="font-size: clamp(20px, 2vw, 28px); font-weight: 700; color: var(--gray-300);">자동차</div>
+            <div style="width: 80px; height: 1px; background: var(--whisper);"></div>
+            <div style="font-size: clamp(28px, 3vw, 44px); font-weight: 700; color: var(--gray-300); font-family: 'JetBrains Mono', monospace;">3</div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function pairTalkSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <div class="mission-meta anim-up">
+          <span class="pill"><span class="dot"></span>${s.label}</span>
+          <span class="timer-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg>
+            ${s.time}
+          </span>
+        </div>
+        <div class="display-md anim-up-d1">${s.big}</div>
+        <p class="body-lg anim-up-d2" style="max-width: 70%;">${s.sub}</p>
+      </div>
+    </section>`;
+  }
+
+  function coordIntroSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <div class="display-md anim-up">${s.big}</div>
+        <p class="body-lg anim-up-d1" style="max-width: 65%;">${s.sub}</p>
+        <div class="anim-scale" style="width: clamp(220px, 24vw, 320px); height: clamp(220px, 24vw, 320px); position: relative; margin-top: 2vh;">
+          <svg viewBox="0 0 200 200" style="width:100%; height:100%;">
+            <line class="draw-line" x1="20" y1="100" x2="180" y2="100" stroke="var(--ink)" stroke-width="2"/>
+            <line class="draw-line" x1="100" y1="20" x2="100" y2="180" stroke="var(--ink)" stroke-width="2"/>
+            <circle cx="100" cy="100" r="3" fill="var(--blue)"/>
+          </svg>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function axisIntroSlide(s, cls) {
+    const isX = s.dir === 'x';
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <span class="pill anim-up"><span class="dot"></span>${s.title}</span>
+        <div class="anim-up-d1" style="display:flex; align-items:center; gap: clamp(20px, 4vw, 60px); margin: 3vh 0;">
+          <div class="display-md" style="color: var(--blue);">${s.label}</div>
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <div style="width: clamp(80px, 10vw, 160px); height: 2px; background: var(--ink); position: relative;">
+              <div style="position:absolute; right: -1px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-left: 8px solid var(--ink); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div>
+            </div>
+          </div>
+          <div class="display-md" style="color: var(--blue);">${s.label2}</div>
+        </div>
+        <p class="body-lg anim-up-d2">${isX ? '왼쪽으로 갈수록 더 생물답고, 오른쪽으로 갈수록 더 사물답다.' : '위로 갈수록 더 크고, 아래로 갈수록 더 작다.'}</p>
+      </div>
+    </section>`;
+  }
+
+  function wordCardsSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <p class="body-lg anim-up-d1">한 명 한 명 단어 카드를 받습니다. 자기 단어가 어디 자리에 가야 할지 생각해 보세요.</p>
+        <div class="word-cards-row anim-up-d2" style="margin-top: 2vh;">
+          ${s.words.map(w => `<div class="word-chip">${w}</div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function coordPlaneSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <div class="coord-plane anim-scale">
+          <div class="coord-axis x"></div>
+          <div class="coord-axis y"></div>
+          <span class="coord-label lbl-x-left">생물 ←</span>
+          <span class="coord-label lbl-x-right">→ 사물</span>
+          <span class="coord-label lbl-y-top">↑ 큼</span>
+          <span class="coord-label lbl-y-bot">↓ 작음</span>
+          <div class="word-dot" style="left:15%; top:18%; animation-delay: 200ms;">코끼리</div>
+          <div class="word-dot" style="left:23%; top:25%; animation-delay: 300ms;">기린</div>
+          <div class="word-dot" style="left:30%; top:48%; animation-delay: 400ms;">강아지</div>
+          <div class="word-dot" style="left:32%; top:52%; animation-delay: 500ms;">고양이</div>
+          <div class="word-dot" style="left:34%; top:62%; animation-delay: 600ms;">햄스터</div>
+          <div class="word-dot" style="left:62%; top:30%; animation-delay: 700ms;">자동차</div>
+          <div class="word-dot" style="left:68%; top:42%; animation-delay: 800ms;">책상</div>
+          <div class="word-dot" style="left:78%; top:62%; animation-delay: 900ms;">연필</div>
+          <div class="word-dot" style="left:82%; top:68%; animation-delay: 1000ms;">지우개</div>
+          <div class="word-dot" style="left:85%; top:75%; animation-delay: 1100ms;">클립</div>
+        </div>
+        <p class="body-lg anim-up-d3" style="max-width: 70%;">생물끼리 / 사물끼리 자연스럽게 모인다. 크기끼리도 위·아래로 정렬된다.</p>
+      </div>
+    </section>`;
+  }
+
+  function equationSlide(s, cls) {
+    const emp = s.emphasize ? 'anim-scale' : '';
+    const resultClass = s.result === '여왕' ? 'queen' : '';
+    const resultEl = s.result === '?' ?
+      `<span class="eq-q">?</span>` :
+      `<span class="eq-word ${resultClass}">${s.result}</span>`;
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <div class="caption anim-up">${s.title}</div>
+        <div class="equation ${emp}">
+          <span class="eq-word king anim-up-d1">${s.word1}</span>
+          <span class="eq-op anim-up-d1">${s.op1}</span>
+          <span class="eq-word man anim-up-d2">${s.word2}</span>
+          <span class="eq-op anim-up-d2">${s.op2}</span>
+          <span class="eq-word woman anim-up-d3">${s.word3}</span>
+          <span class="eq-op anim-up-d3">=</span>
+          <span class="anim-up-d4">${resultEl}</span>
+        </div>
+        ${s.result === '여왕' ? `<p class="body-lg anim-up-d5" style="margin-top: 3vh;">단어로도 — <strong style="color: var(--ink);">계산</strong>이 — 된다.</p>` : ''}
+      </div>
+    </section>`;
+  }
+
+  function conceptSplitSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack">
+        <div class="caption anim-up">오늘 우리가 명명한 것</div>
+        <div class="concept-split">
+          ${s.cells.map((c, i) => `
+            <div class="concept-cell anim-up-d${i+1}">
+              <div class="ko">${c.ko}</div>
+              <div class="en">${c.en}</div>
+              <div class="def">${c.def}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function pipelinePreviewSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="left-stack" style="justify-content: center; align-items: center;">
+        <h1 class="h1 anim-up">${s.title}</h1>
+        <div class="pipeline anim-up-d1">
+          ${s.steps.map((step, i) => `
+            <div class="pipe-step">
+              <div class="n">${step.n}</div>
+              <div class="t">${step.t}</div>
+            </div>
+            ${i < s.steps.length - 1 ? `<span class="pipe-arrow">→</span>` : ''}
+          `).join('')}
+        </div>
+        <p class="body-lg anim-up-d2" style="text-align: center; max-width: 70%;">다음 차시부터 — 이 흐름의 ②③ 단계를 직접 경험합니다.</p>
+      </div>
+    </section>`;
+  }
+
+  function announceSlide(s, cls) {
+    return `<section class="${cls}">
+      ${header(s)}
+      <div class="center-stack">
+        <span class="pill green anim-up"><span class="dot"></span>안내</span>
+        <div class="display-md anim-up-d1">${s.big}</div>
+        <p class="body-lg anim-up-d2" style="max-width: 70%;">${s.sub}</p>
+      </div>
+    </section>`;
+  }
+
+  // ============ Interactive: Binary Fingers ============
+  function toggleFinger(el, slideIdx) {
+    el.classList.toggle('up');
+    const bit = el.querySelector('.finger-bit');
+    const isUp = el.classList.contains('up');
+    bit.textContent = isUp ? '1' : '0';
+
+    const hand = document.getElementById(`hand-${slideIdx}`);
+    const fingers = hand.querySelectorAll('.finger');
+    let binStr = '';
+    let dec = 0;
+    fingers.forEach(f => {
+      const up = f.classList.contains('up');
+      binStr += up ? '1' : '0';
+      if (up) dec += parseInt(f.dataset.val);
+    });
+    document.getElementById(`bin-${slideIdx}`).textContent = binStr;
+    document.getElementById(`dec-${slideIdx}`).textContent = dec;
+  }
+
+  // ============ Mount Slides ============
+  const stage = document.getElementById('stage');
+  stage.innerHTML = slides.map((s, i) => render(s, i)).join('');
+  const slideEls = stage.querySelectorAll('.slide');
+
+  // ============ Navigation ============
+  let current = 0;
+  const total = slides.length;
+
+  function go(idx) {
+    if (idx < 0) idx = 0;
+    if (idx >= total) idx = total - 1;
+    slideEls[current].classList.remove('active');
+    current = idx;
+    slideEls[current].classList.add('active');
+    updateChrome();
+  }
+
+  function updateChrome() {
+    document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+    document.getElementById('sessionBadge').textContent = `${slides[current].s}차시`;
+    const progress = ((current + 1) / total) * 100;
+    document.getElementById('progressBar').style.width = `${progress}%`;
+    // Update overlay active state
+    document.querySelectorAll('.thumb').forEach((t, i) => {
+      t.classList.toggle('active', i === current);
+    });
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => go(current - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => go(current + 1));
+
+  // Keyboard
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { go(current + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(current - 1); e.preventDefault(); }
+    else if (e.key === 'Home') { go(0); }
+    else if (e.key === 'End') { go(total - 1); }
+    else if (e.key === 'Escape') { toggleOverlay(false); }
+    else if (e.key === 'g' || e.key === 'G') { toggleOverlay(); }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+
+  // Click on stage edges to navigate
+  stage.addEventListener('click', (e) => {
+    const rect = stage.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    if (e.target.classList.contains('finger')) return; // don't navigate on finger click
+    if (x < rect.width * 0.18) go(current - 1);
+    else if (x > rect.width * 0.82) go(current + 1);
+  });
+
+  // Overlay
+  const overlay = document.getElementById('overlay');
+  const overlayGrid = document.getElementById('overlayGrid');
+  overlayGrid.innerHTML = slides.map((s, i) => {
+    const label = slideLabel(s);
+    const warm = ['flow','rules','procedure','quiz','axis-intro','coord-intro','naive-mapping','pair-talk','sentence-demo','try-prompt','binary-rule','binary-intro','fold-info','roles','hint','recap'].includes(s.t);
+    return `<div class="thumb ${warm ? 'warm' : ''}" data-idx="${i}">
+      <span class="thumb-num">${i+1}</span>
+      <span>${label}</span>
+    </div>`;
+  }).join('');
+
+  overlayGrid.querySelectorAll('.thumb').forEach((t) => {
+    t.addEventListener('click', () => {
+      go(parseInt(t.dataset.idx));
+      toggleOverlay(false);
+    });
+  });
+
+  document.getElementById('gridBtn').addEventListener('click', () => toggleOverlay());
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) toggleOverlay(false); });
+
+  function toggleOverlay(show) {
+    if (show === undefined) show = !overlay.classList.contains('show');
+    overlay.classList.toggle('show', show);
+  }
+
+  function slideLabel(s) {
+    if (s.t === 'cover') return `표지\n${s.title}`;
+    if (s.t === 'flow') return '오늘의 흐름';
+    if (s.t === 'statement') return '도입 / 질문';
+    if (s.t === 'mission-intro') return '오늘의 미션';
+    if (s.t === 'mission') return `활동 ${s.actNum}\n${s.title}`;
+    if (s.t === 'rules') return `${s.title}`;
+    if (s.t === 'fold-info') return s.title;
+    if (s.t === 'roles') return s.title;
+    if (s.t === 'hint') return `힌트\n${s.big}`;
+    if (s.t === 'observation') return `정리\n${s.q}`;
+    if (s.t === 'reveal') return `명명\n${s.concept}`;
+    if (s.t === 'reveal-small') return `발견\n${s.big}`;
+    if (s.t === 'procedure') return s.title;
+    if (s.t === 'action') return `액션\n${s.prompt}`;
+    if (s.t === 'preview') return `다음 시간 예고`;
+    if (s.t === 'recap') return `복습\n${s.body}`;
+    if (s.t === 'demo-step') return `시연 ${s.step}\n${s.stepTitle}`;
+    if (s.t === 'challenge') return '도전';
+    if (s.t === 'code') return `${s.label}`;
+    if (s.t === 'sentence-demo') return s.title;
+    if (s.t === 'try-prompt') return s.big;
+    if (s.t === 'compare') return s.title;
+    if (s.t === 'binary-intro') return '이진법 — 0과 1';
+    if (s.t === 'binary-rule') return s.title;
+    if (s.t === 'binary-interactive') return '인터랙티브\n손가락 이진법';
+    if (s.t === 'quiz') return `${s.label}\n${s.q}`;
+    if (s.t === 'naive-mapping') return s.title;
+    if (s.t === 'pair-talk') return `${s.label}\n${s.big}`;
+    if (s.t === 'coord-intro') return s.big;
+    if (s.t === 'axis-intro') return `${s.title}\n${s.label} ↔ ${s.label2}`;
+    if (s.t === 'word-cards') return s.title;
+    if (s.t === 'coord-plane') return '좌표 시각화';
+    if (s.t === 'equation') return `${s.title}\n${s.word1} ${s.op1} ${s.word2} ${s.op2} ${s.word3}`;
+    if (s.t === 'concept-split') return '명명 — 벡터/임베딩';
+    if (s.t === 'pipeline-preview') return s.title;
+    if (s.t === 'announce') return s.big;
+    return s.t;
+  }
+
+  // Initial render
+  slideEls[0].classList.add('active');
+  updateChrome();
+
+  // Auto-hide chrome after inactivity
+  let hideTimer;
+  function showChrome() {
+    document.getElementById('chrome').classList.remove('hidden');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!overlay.classList.contains('show')) {
+        document.getElementById('chrome').classList.add('hidden');
+      }
+    }, 2400);
+  }
+  document.addEventListener('mousemove', showChrome);
+  document.addEventListener('keydown', showChrome);
+  showChrome();
+</script>
